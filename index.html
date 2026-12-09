@@ -101,6 +101,7 @@ textarea{width:100%;min-height:120px;padding:8px;border:1px solid var(--line);bo
 <body>
 <div class="bar">
   <h1 id="ttl">Weight &amp; balance<small id="acname"></small></h1>
+  <select id="plane" aria-label="Aircraft"></select>
   <select id="scen" aria-label="Saved scenarios"></select>
   <button id="savescen">Save</button>
   <button id="clear">Clear</button>
@@ -174,8 +175,8 @@ textarea{width:100%;min-height:120px;padding:8px;border:1px solid var(--line);bo
       <div><label for="p_st">Stations: name, arm, max lb, seat or bag</label><textarea id="p_st"></textarea></div>
       <div><label for="p_env">CG envelope corners: CG in, weight lb</label><textarea id="p_env"></textarea></div>
     </div>
-    <div class="row"><button class="pri" id="savep">Save profile</button><button id="resetp">Reset to N6230Q sheet</button></div>
-    <p class="note">N6230Q values from its weight &amp; balance sheet printed 7/2/2026. Verify with the POH; update after any new W&amp;B record.</p>
+    <div class="row"><button class="pri" id="savep">Save profile</button><button id="resetp">Reset to W&amp;B sheet</button><button id="newp">Save as new aircraft</button><button id="delp">Delete this aircraft</button></div>
+    <p class="note" id="pnote"></p>
   </details>
 </div>
 
@@ -189,9 +190,13 @@ window.onerror=function(m,src,l,c){var d=document.getElementById('errbox');if(d)
 (function(){
 'use strict';
 const KEY='wb2';
-const N6230Q={tail:'N6230Q · Cessna 152',ew:1175.27,earm:29.9,ramp:1675,to:1670,ldg:1670,zfw:1649,bag:120,farm:42,fmax:24.5,flb:6,gph:6,taxi:5,
+const N6230Q={id:'N6230Q',src:'N6230Q weight & balance sheet printed 7/2/2026',tail:'N6230Q · Cessna 152',ew:1175.27,earm:29.9,ramp:1675,to:1670,ldg:1670,zfw:1649,bag:120,farm:42,fmax:24.5,flb:6,gph:6,taxi:5,
   st:[{n:'Pilot',arm:39,max:0,k:'seat'},{n:'Passenger',arm:39,max:0,k:'seat'},{n:'Cabin baggage',arm:64,max:120,k:'bag'},{n:'Aft baggage',arm:84,max:40,k:'bag'}],
   env:[[31,1000],[31,1350],[32.65,1670],[36.5,1670],[36.5,1000]]};
+const N5246Q={id:'N5246Q',src:'N5246Q weight & balance sheet printed 7/2/2026 (no max non-fuel weight listed)',tail:'N5246Q · Cessna 152',ew:1167.11,earm:30.3202,ramp:1675,to:1670,ldg:1670,zfw:0,bag:120,farm:42,fmax:24.5,flb:6,gph:6,taxi:5,
+  st:[{n:'Pilot',arm:39,max:0,k:'seat'},{n:'Passenger',arm:39,max:0,k:'seat'},{n:'Cabin baggage',arm:64,max:120,k:'bag'},{n:'Aft baggage',arm:84,max:40,k:'bag'}],
+  env:[[31,1000],[31,1350],[32.6,1670],[36.5,1670],[36.5,1000]]};
+const DEF={N6230Q:N6230Q,N5246Q:N5246Q};
 const $=id=>document.getElementById(id);
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const f0=n=>Math.round(n).toLocaleString();
@@ -202,11 +207,18 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');setTime
 
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.p){
+if(!S||(!S.p&&!S.planes)){
   let old=null;try{old=JSON.parse(localStorage.getItem('wb1'))}catch(e){}
-  S={p:clone(N6230Q),people:[{n:'Me',w:170},{n:'Instructor',w:180}],w:[0,0,0,0],who:['','','',''],fuel:24.5,hrs:1.2,scen:[],da:(old&&old.da)||{elev:'',alt:29.92,oat:15}};
+  S={p:clone(N6230Q),people:[{n:'Me',w:150},{n:'Instructor',w:180}],w:[0,0,0,0],who:['','','',''],fuel:24.5,hrs:1.2,scen:[],da:(old&&old.da)||{elev:'',alt:29.92,oat:15}};
 }
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.planes){if(!S.p.id&&/6230Q/.test(S.p.tail||''))S.p.id='N6230Q';S.planes=[S.p];S.ci=0}
+if(!S.planes.some(x=>x.id==='N5246Q'))S.planes.push(clone(N5246Q));
+if(!S.me150){S.people.forEach(x=>{if(x.n==='Me')x.w=150});if(!S.people.some(x=>x.n==='Me'))S.people.unshift({n:'Me',w:150});S.who.forEach((x,k)=>{if(x==='Me')S.w[k]=150});S.me150=1}
+if(!(S.ci>=0&&S.ci<S.planes.length))S.ci=0;
+S.p=S.planes[S.ci];
+const save=()=>{try{const o=Object.assign({},S);delete o.p;localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+function buildPlanes(){$('plane').innerHTML=S.planes.map((x,i)=>'<option value="'+i+'"'+(i===S.ci?' selected':'')+'>'+esc((x.tail||'').split(' ')[0]||('Aircraft '+(i+1)))+'</option>').join('');$('delp').style.display=S.planes.length>1?'':'none'}
+$('plane').addEventListener('change',()=>{S.ci=+$('plane').value;S.p=S.planes[S.ci];save();fillProfile();buildStations();calc();toast((S.p.tail||'').split(' ')[0]+' selected')});
 const fit=()=>{const n=S.p.st.length;while(S.w.length<n){S.w.push(0);S.who.push('')}S.w.length=n;S.who.length=n};
 
 function buildStations(){
@@ -355,15 +367,20 @@ $('addp').addEventListener('click',()=>openDlg('Add person',true,(n,w)=>{S.peopl
 
 // profile
 const PF=['ew','earm','ramp','to','ldg','zfw','bag','farm','fmax','flb','gph','taxi'];
-function fillProfile(){const p=S.p;$('p_tail').value=p.tail;PF.forEach(k=>$('p_'+k).value=p[k]);
+function fillProfile(){const p=S.p;$('pnote').textContent=(p.src?'Values from '+p.src+'. ':'')+'Verify with the POH; update after any new W&B record.';$('p_tail').value=p.tail;PF.forEach(k=>$('p_'+k).value=p[k]);
   $('p_st').value=p.st.map(s=>s.n+', '+s.arm+', '+s.max+', '+s.k).join('\n');$('p_env').value=p.env.map(e=>e[0]+', '+e[1]).join('\n')}
 $('savep').addEventListener('click',()=>{
   const st=$('p_st').value.split('\n').map(l=>l.split(',')).filter(a=>a.length>=2&&a[0].trim()).map(a=>({n:a[0].trim(),arm:num(a[1]),max:num(a[2]),k:/bag/i.test(a[3]||'')?'bag':'seat'}));
   const env=$('p_env').value.split('\n').map(l=>l.split(',')).filter(a=>a.length>=2).map(a=>[num(a[0]),num(a[1])]).filter(e=>e[0]&&e[1]);
   if(!st.length||env.length<3){toast('Need 1 station and 3 envelope points');return}
   const p={tail:$('p_tail').value.trim()||'My airplane',st,env};PF.forEach(k=>p[k]=num($('p_'+k).value));
-  S.p=p;save();buildStations();calc();toast('Profile saved')});
-$('resetp').addEventListener('click',()=>{S.p=clone(N6230Q);fillProfile();save();buildStations();calc();toast('N6230Q sheet values restored')});
+  p.id=S.p.id;p.src=S.p.src;S.planes[S.ci]=p;S.p=p;save();buildPlanes();buildStations();calc();toast('Profile saved')});
+$('newp').addEventListener('click',()=>{const t=$('p_tail').value.trim();if(!t){toast('Enter a name first');return}
+  const p=clone(S.p);p.tail=t;p.id=t.split(' ')[0];p.src='Entered by you';PF.forEach(k=>p[k]=num($('p_'+k).value));
+  S.planes.push(p);S.ci=S.planes.length-1;S.p=p;save();buildPlanes();fillProfile();buildStations();calc();toast('Added '+p.id)});
+$('delp').addEventListener('click',()=>{if(S.planes.length<2)return;const b=$('delp');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.arm='';b.textContent='Delete this aircraft'},3000);return}
+  const id=S.p.id;S.planes.splice(S.ci,1);S.ci=0;S.p=S.planes[0];b.dataset.arm='';b.textContent='Delete this aircraft';save();buildPlanes();fillProfile();buildStations();calc();toast('Deleted '+id)});
+$('resetp').addEventListener('click',()=>{const d=DEF[S.p.id];if(!d){toast('No sheet stored for this aircraft');return}S.p=clone(d);S.planes[S.ci]=S.p;fillProfile();save();buildPlanes();buildStations();calc();toast(d.id+' sheet values restored')});
 
 // density altitude
 function da(){const e=$('elev').value,a=num($('alt').value),o=$('oat').value;S.da={elev:e,alt:$('alt').value,oat:o};save();
@@ -371,7 +388,7 @@ function da(){const e=$('elev').value,a=num($('alt').value),o=$('oat').value;S.d
   const pa=num(e)+(29.92-a)*1000,isa=15-2*pa/1000,d=pa+120*(num(o)-isa);$('pa').textContent=f0(pa)+' ft';$('dalt').textContent=f0(d)+' ft'}
 ['elev','alt','oat'].forEach(id=>{$(id).value=S.da[id]==null?'':S.da[id];$(id).addEventListener('input',da)});
 
-buildStations();buildPeople();fillProfile();calc();da();
+buildPlanes();buildStations();buildPeople();fillProfile();calc();da();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 })();
 </script>
