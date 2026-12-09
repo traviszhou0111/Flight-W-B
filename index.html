@@ -186,7 +186,8 @@ textarea{width:100%;min-height:120px;padding:8px;border:1px solid var(--line);bo
 window.onerror=function(m,src,l,c){var d=document.getElementById('errbox');if(d){d.style.display='block';d.textContent='Something went wrong: '+m+' (line '+l+':'+c+'). Send a screenshot of this to Claude.'}};
 </script>
 <script>
-{
+(function(){
+'use strict';
 const KEY='wb2';
 const N6230Q={tail:'N6230Q · Cessna 152',ew:1175.27,earm:29.9,ramp:1675,to:1670,ldg:1670,zfw:1649,bag:120,farm:42,fmax:24.5,flb:6,gph:6,taxi:5,
   st:[{n:'Pilot',arm:39,max:0,k:'seat'},{n:'Passenger',arm:39,max:0,k:'seat'},{n:'Cabin baggage',arm:64,max:120,k:'bag'},{n:'Aft baggage',arm:84,max:40,k:'bag'}],
@@ -372,7 +373,7 @@ function da(){const e=$('elev').value,a=num($('alt').value),o=$('oat').value;S.d
 
 buildStations();buildPeople();fillProfile();calc();da();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-}
+})();
 </script>
 </body>
 </html>
