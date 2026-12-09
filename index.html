@@ -106,6 +106,7 @@ textarea{width:100%;min-height:120px;padding:8px;border:1px solid var(--line);bo
   <button id="clear">Clear</button>
 </div>
 
+<div id="errbox" style="display:none;background:#5c1a1a;color:#fff;padding:12px 16px;font-size:15px"></div>
 <div class="sum" id="sum"></div>
 
 <div class="main">
@@ -181,6 +182,9 @@ textarea{width:100%;min-height:120px;padding:8px;border:1px solid var(--line);bo
 <div class="dlg" id="dlg"><div><h3 id="dlgt"></h3><input type="text" id="dlgn" placeholder="Name"><input type="number" id="dlgw" inputmode="decimal" placeholder="Weight lb"><div class="row" style="padding:0"><button class="pri" id="dlgok">Save</button><button id="dlgx">Cancel</button></div></div></div>
 <div class="toast" id="toast"></div>
 
+<script>
+window.onerror=function(m,src,l,c){var d=document.getElementById('errbox');if(d){d.style.display='block';d.textContent='Something went wrong: '+m+' (line '+l+':'+c+'). Send a screenshot of this to Claude.'}};
+</script>
 <script>
 {
 const KEY='wb2';
@@ -295,10 +299,10 @@ function drawCabin(){
   g+='<path d="M160 6 C190 10 196 40 196 70 L196 210 C196 240 178 270 168 294 L152 294 C142 270 124 240 124 210 L124 70 C124 40 130 10 160 6Z" fill="url(#fus)" stroke="var(--line)" stroke-width="1.5"/>';
   g+='<rect x="150" y="2" width="20" height="6" rx="3" fill="var(--mute)"/>';
   const sx=seats.length>1?[142,178]:[160];
-  seats.forEach((i,k)=>{const x=sx[k%2];g+='<rect x="'+(x-15)+'" y="78" width="30" height="34" rx="6" fill="'+(S.w[i]?'var(--sky)':'var(--bg)')+'" opacity="'+(S.w[i]?.85:1)+'" stroke="var(--line)"/>'});
+  seats.forEach((i,k)=>{const x=sx[k%2];g+='<rect x="'+(x-15)+'" y="78" width="30" height="34" rx="6" fill="'+(S.w[i]?'var(--sky)':'var(--bg)')+'" opacity="'+(S.w[i]?0.85:1)+'" stroke="var(--line)"/>'});
   seats.slice(0,2).forEach((i,k)=>{g+='<g transform="translate('+(k?266:54)+',146)">'+lab(i)+'</g><line x1="'+(k?230:90)+'" y1="138" x2="'+(k?186:134)+'" y2="110" stroke="var(--mute)" stroke-opacity=".5"/>'});
   const bx=[[132,180,56,40],[142,236,36,30]];
-  bags.slice(0,2).forEach((i,k)=>{const r=bx[k];g+='<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="5" fill="'+(S.w[i]?'var(--sky)':'var(--bg)')+'" opacity="'+(S.w[i]?.6:1)+'" stroke="var(--line)"/><g transform="translate('+(k?266:54)+','+(r[1]+12)+')">'+lab(i)+'</g><line x1="'+(k?230:90)+'" y1="'+(r[1]+r[3]/2)+'" x2="'+(k?r[0]+r[2]:r[0])+'" y2="'+(r[1]+r[3]/2)+'" stroke="var(--mute)" stroke-opacity=".5"/>'});
+  bags.slice(0,2).forEach((i,k)=>{const r=bx[k];g+='<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="5" fill="'+(S.w[i]?'var(--sky)':'var(--bg)')+'" opacity="'+(S.w[i]?0.6:1)+'" stroke="var(--line)"/><g transform="translate('+(k?266:54)+','+(r[1]+12)+')">'+lab(i)+'</g><line x1="'+(k?230:90)+'" y1="'+(r[1]+r[3]/2)+'" x2="'+(k?r[0]+r[2]:r[0])+'" y2="'+(r[1]+r[3]/2)+'" stroke="var(--mute)" stroke-opacity=".5"/>'});
   $('cab').innerHTML=g;
 }
 
