@@ -1,5 +1,5 @@
 // Bump VERSION whenever you change index.html so the iPad picks up the new copy.
-const VERSION='wb-v3';
+const VERSION='wb-v4';
 const FILES=['./','index.html','manifest.json','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
